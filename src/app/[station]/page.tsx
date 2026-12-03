@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { OceanView } from "@/components/ocean-view";
 import { PageHeading } from "@/components/page-heading";
-import { pageMetadata, SITE_TITLE, stationHeading, stationTitle } from "@/lib/site";
+import { stationHeading } from "@/lib/page-copy";
+import { pageMetadata, SITE_TITLE, stationDescription, stationTitle } from "@/lib/site";
 import { DEFAULT_STATION, slug, STATIONS, stationBySlug, stationPath } from "@/lib/stations";
 
 export const dynamicParams = false;
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[station]">): Pro
   if (!station) return { title: SITE_TITLE };
   return pageMetadata({
     title: stationTitle(station),
-    description: `The sea at ${station.name}, rebuilt live from what its wave buoy measured.`,
+    description: stationDescription(station),
     path: stationPath(station),
   });
 }

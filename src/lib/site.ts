@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
-import { DEFAULT_STATION, STATIONS, type Station } from "./stations";
+import { STATIONS, type Station } from "./stations";
 
 /** The production custom domain, a literal: a relative or deployment URL makes Slack and Facebook drop the image. */
 export const SITE_URL = "https://ocean.badcodes.dev";
 export const SITE_NAME = "Ocean";
-/** The home page's title: the name, then what a search for it would ask for. */
-export const SITE_TITLE = `${SITE_NAME} · live 3D waves from real wave buoys`;
+/** What the site is, in the words a search for it would use. */
+export const SITE_TAGLINE = "live 3D waves from real wave buoys";
+/** The home page's title: the name, then the tagline. */
+export const SITE_TITLE = `${SITE_NAME} · ${SITE_TAGLINE}`;
+/** The buoys the scene can be set at, as the copy names them. */
+export const BUOY_FLEET = `${STATIONS.length} CDIP wave buoys off Hawaiʻi and the US coasts`;
 export const SITE_DESCRIPTION = "The sea off Waimea Bay, rebuilt live from what buoy 106 measured.";
 
 export const OG_IMAGE = {
@@ -43,43 +47,6 @@ export function stationTitle(station: Station): string {
   return `${SITE_NAME} · ${station.name} · live 3D waves from its wave buoy`;
 }
 
-/** The visually hidden heading and intro a page serves for crawlers and screen readers. */
-export interface PageHeading {
-  title: string;
-  intro: string;
-}
-
-export function homeHeading(): PageHeading {
-  return {
-    title: `${SITE_NAME}: live 3D waves from real wave buoys`,
-    intro:
-      `Ocean reads the latest motion record from one of ${STATIONS.length} CDIP wave buoys off Hawaiʻi and the US coasts ` +
-      `and rebuilds that water live in 3D in your browser. This is ${DEFAULT_STATION.name}, with the real sun, moon, weather and coastline at that place.`,
-  };
-}
-
-export function stationHeading(station: Station): PageHeading {
-  return {
-    title: `${SITE_NAME}: live 3D waves at ${station.name}`,
-    intro:
-      `The sea at ${station.name}, ${station.region}, rebuilt live in 3D in your browser from what its CDIP wave buoy measured, ` +
-      "with the sun, moon and weather of the moment its waves were recorded.",
-  };
-}
-
-/** The site as schema.org structured data, written once into the root layout. */
-export const SITE_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: SITE_NAME,
-  url: SITE_URL,
-  description: `The sea at a real wave buoy, rebuilt live in 3D in your browser from ${STATIONS.length} CDIP wave buoys off Hawaiʻi and the US coasts.`,
-  author: { "@type": "Organization", name: "BadCodes", url: "https://badcodes.dev" },
-  applicationCategory: "EntertainmentApplication",
-  operatingSystem: "Any (web browser)",
-};
-
-/** JSON for an inline script: `<` is escaped so no value can close the script tag. */
-export function jsonLdHtml(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
+export function stationDescription(station: Station): string {
+  return `The sea at ${station.name}, rebuilt live from what its wave buoy measured.`;
 }

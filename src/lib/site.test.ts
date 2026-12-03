@@ -5,7 +5,7 @@ vi.mock("next/font/google", () => ({ Geist: () => ({ variable: "" }), Geist_Mono
 import { metadata as layoutMetadata } from "@/app/layout";
 import { metadata as homeMetadata } from "@/app/page";
 import { generateMetadata as stationMetadata } from "@/app/[station]/page";
-import { homeHeading, jsonLdHtml, OG_IMAGE, pageMetadata, SITE_DESCRIPTION, SITE_JSON_LD, SITE_TITLE, SITE_URL, stationHeading, stationTitle } from "./site";
+import { OG_IMAGE, pageMetadata, SITE_DESCRIPTION, SITE_TITLE, SITE_URL, stationTitle } from "./site";
 import { DEFAULT_STATION, slug, STATIONS, stationPath } from "./stations";
 
 function expectShareImage(m: Awaited<ReturnType<typeof stationMetadata>>) {
@@ -57,50 +57,12 @@ describe("share metadata", () => {
   });
 });
 
+/** Results pages cut a title at about 600 pixels, roughly 60 characters; the longest station's fits. */
+const TITLE_BUDGET = 62;
+
 describe("station titles", () => {
   it("keep to a length a results page shows whole", () => {
     const longest = Math.max(...STATIONS.map((s) => stationTitle(s).length));
-    expect(longest).toBeLessThanOrEqual(62);
-  });
-});
-
-describe("page headings", () => {
-  it("name the app on the home page, with an intro true to what it does", () => {
-    const { title, intro } = homeHeading();
-    expect(title).toBe("Ocean: live 3D waves from real wave buoys");
-    expect(intro).toContain(`${STATIONS.length} CDIP wave buoys`);
-    expect(intro).toContain(DEFAULT_STATION.name);
-    expect(intro).not.toMatch(/\u2014/);
-  });
-
-  it("name the station on its own page", () => {
-    for (const station of STATIONS) {
-      const { title, intro } = stationHeading(station);
-      expect(title).toBe(`Ocean: live 3D waves at ${station.name}`);
-      expect(intro).toContain(station.name);
-      expect(intro).toContain(station.region);
-    }
-  });
-});
-
-describe("structured data", () => {
-  it("describes the site as a web application by BadCodes", () => {
-    expect(SITE_JSON_LD).toMatchObject({
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      name: "Ocean",
-      url: SITE_URL,
-      author: { "@type": "Organization", name: "BadCodes", url: "https://badcodes.dev" },
-      operatingSystem: "Any (web browser)",
-    });
-    expect(SITE_JSON_LD.description.length).toBeGreaterThan(20);
-    expect(SITE_JSON_LD.applicationCategory).toMatch(/Application$/);
-  });
-
-  it("serialises to JSON that cannot close its script tag", () => {
-    const html = jsonLdHtml({ a: "</script><script>alert(1)</script>" });
-    expect(html).not.toContain("<");
-    expect(JSON.parse(html)).toEqual({ a: "</script><script>alert(1)</script>" });
-    expect(JSON.parse(jsonLdHtml(SITE_JSON_LD))).toEqual(SITE_JSON_LD);
+    expect(longest).toBeLessThanOrEqual(TITLE_BUDGET);
   });
 });
