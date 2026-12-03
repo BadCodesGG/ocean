@@ -9,7 +9,7 @@
   },
   "homepage": "https://ocean.badcodes.dev",
   "engines": {
-    "node": "22.x || 24.x"
+    "node": "^22.13.0 || 24.x"
   },
   "scripts": {
     "dev": "next dev",

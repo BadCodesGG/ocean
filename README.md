@@ -69,7 +69,7 @@ scripts/            Smoke test and a screenshot tool.
 
 ## Running it
 
-Node 22 or 24.
+Node 22.13 or later on 22, or 24 (ESLint 10 and Vitest 5 need at least 22.13).
 
 ```bash
 git clone https://github.com/BadCodesGG/ocean.git
