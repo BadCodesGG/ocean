@@ -50,7 +50,7 @@ scripts/            Smoke test and a screenshot tool.
 
 **Data.** Each buoy publishes a half-hourly directional spectrum and a raw record of its heave and horizontal motion. The server route reads both over OPeNDAP from CDIP's THREDDS server, parses them and caches the result (five minutes at the CDN, one minute in memory, failures for one minute). The scene plays the newest complete 30-minute record, delayed so it stays continuous, and replays the last half hour if the next record is late.
 
-**Rendering.** three.js r186 on WebGL 2 with custom GLSL. The swell band (below about 0.28 Hz) is summed from the buoy's own measured motion over a window that follows the camera, so it is exact at the buoy. Four random-phase FFT cascades (Tessendorf's method) fill in shorter waves from the measured spectrum, and the longest one also carries the swell band for the distance beyond the window. `fft.ts` is a TypeScript mirror of the GLSL FFT pass (the spectrum tests run it): change one and change the other. Land is drawn from elevation tiles, dropped by the Earth's curvature so low land far off sinks below the horizon. The sea is not drawn where land stands above it, turns pale over shallows, and breaks on them. The sky is baked into a texture for each sun position, with sun and moon from the Astronomical Almanac and a truncated Meeus lunar theory.
+**Rendering.** three.js r187 on WebGL 2 with custom GLSL. The swell band (below about 0.28 Hz) is summed from the buoy's own measured motion over a window that follows the camera, so it is exact at the buoy. Four random-phase FFT cascades (Tessendorf's method) fill in shorter waves from the measured spectrum, and the longest one also carries the swell band for the distance beyond the window. `fft.ts` is a TypeScript mirror of the GLSL FFT pass (the spectrum tests run it): change one and change the other. Land is drawn from elevation tiles, dropped by the Earth's curvature so low land far off sinks below the horizon. The sea is not drawn where land stands above it, turns pale over shallows, and breaks on them. The sky is baked into a texture for each sun position, with sun and moon from the Astronomical Almanac and a truncated Meeus lunar theory.
 
 **Audio.** There are no recordings. Noise is shaped with Web Audio from what the scene is drawing: wave height, wind, rain, lightning and the boat's throttle.
 
@@ -62,14 +62,14 @@ scripts/            Smoke test and a screenshot tool.
 - ShaderMaterials that use three's tone-mapping chunks must not set `glslVersion`, because those chunks need `gl_FragColor`.
 - The warped sky bake is pre-multiplied by `skyScale`, since night skies otherwise sink into half-float subnormals. Every reader divides by it. The equirect bake used for PMREM stays absolute.
 - `renderer.debug.checkShaderErrors` is off in production: on Windows, ANGLE logs harmless X4122 notes.
-- Do not construct `THREE.Clock`; it is deprecated in r186.
+- Do not construct `THREE.Clock`; it has been deprecated since r186.
 - Any route that sets metadata goes through `pageMetadata()` in `src/lib/site.ts`. A route that declares its own `openGraph` or `twitter` replaces the layout's wholesale, so its card loses the picture; a route that sets only `title` unfurls with the home page's title and URL. `SITE_URL` is the literal production domain, never `VERCEL_URL` or localhost, because a relative or deployment URL makes Slack and Facebook drop the image. `public/og.jpg` is the share image.
 - Saved settings use `ocean-*` localStorage keys; `migrateLegacyKeys()` moves the older `swell-*` ones once.
 - Type-check with `npm run typecheck`, not bare `tsc`: it generates the route types first.
 
 ## Running it
 
-Node 22 or 24.
+Node 22.13 or later on 22, or 24 (ESLint 10 and Vitest 5 need at least 22.13).
 
 ```bash
 git clone https://github.com/BadCodesGG/ocean.git

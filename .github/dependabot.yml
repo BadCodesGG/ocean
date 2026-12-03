@@ -7,6 +7,12 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # typescript-eslint supports TypeScript below 6.1 and refuses to load under TypeScript 7
+    # (typescript-eslint issue 10940), so TypeScript stays on 6.0. This entry goes once
+    # typescript-eslint supports 7.
+    ignore:
+      - dependency-name: "typescript"
+        versions: [">=6.1"]
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
