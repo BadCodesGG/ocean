@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
+import { STATIONS, type Station } from "./stations";
 
 /** The production custom domain, a literal: a relative or deployment URL makes Slack and Facebook drop the image. */
 export const SITE_URL = "https://ocean.badcodes.dev";
 export const SITE_NAME = "Ocean";
+/** What the site is, in the words a search for it would use. */
+export const SITE_TAGLINE = "live 3D waves from real wave buoys";
+/** The home page's title: the name, then the tagline. */
+export const SITE_TITLE = `${SITE_NAME} · ${SITE_TAGLINE}`;
+/** The buoys the scene can be set at, as the copy names them. */
+export const BUOY_FLEET = `${STATIONS.length} CDIP wave buoys off Hawaiʻi and the US coasts`;
 export const SITE_DESCRIPTION = "The sea off Waimea Bay, rebuilt live from what buoy 106 measured.";
 
 export const OG_IMAGE = {
@@ -33,4 +40,13 @@ export function pageMetadata({ title, description, path }: { title: string; desc
  */
 export function canonicalUrl(path: string): string {
   return path === "/" ? SITE_URL : new URL(path, SITE_URL).href;
+}
+
+/** A station page's title: the home title's pattern, with the station named. */
+export function stationTitle(station: Station): string {
+  return `${SITE_NAME} · ${station.name} · live 3D waves from its wave buoy`;
+}
+
+export function stationDescription(station: Station): string {
+  return `The sea at ${station.name}, rebuilt live from what its wave buoy measured.`;
 }
