@@ -1,10 +1,11 @@
-import { fetchBuoy } from "@/lib/cdip";
+import { buoySource } from "@/lib/buoy-source";
 import type { BuoyResponse } from "@/lib/snapshot";
 import { stationById } from "@/lib/stations";
 import { fetchWeather } from "@/lib/weather";
 
 /**
- * A listed CDIP station's latest spectrum and 30 minutes of buoy motion, with the weather model's
+ * A listed CDIP station's latest spectrum and 30 minutes of buoy motion (from NOAA NDBC's spectrum,
+ * with synthesized motion, when CDIP cannot be read: see buoy-source), with the weather model's
  * current cloud and wind at the buoy, as JSON. CDIP publishes a new record every half hour, so the
  * CDN keeps a response for five minutes and serves it stale for up to half an hour while it
  * refreshes; every visitor then shares one upstream read.
@@ -40,7 +41,7 @@ async function read(station: string): Promise<BuoyResponse | null> {
   const known = coordinates.get(station);
   const early = known ? fetchWeather(...known) : null;
   try {
-    const buoy = await fetchBuoy(station);
+    const buoy = await buoySource.fetch(station);
     coordinates.set(station, [buoy.latitude, buoy.longitude]);
     return { ...buoy, weather: await (early ?? fetchWeather(buoy.latitude, buoy.longitude)) };
   } catch (error) {

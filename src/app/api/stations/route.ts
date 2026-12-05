@@ -1,4 +1,5 @@
-import { checkBuoy, type Availability } from "@/lib/cdip";
+import { buoySource } from "@/lib/buoy-source";
+import type { Availability } from "@/lib/cdip";
 import { STATIONS } from "@/lib/stations";
 
 /**
@@ -15,7 +16,7 @@ const MEMO_MS = 5 * 60_000;
 let memo: { at: number; result: Promise<Record<string, Availability>> } | null = null;
 
 function checkAll(): Promise<Record<string, Availability>> {
-  return Promise.all(STATIONS.map(async (s) => [s.id, await checkBuoy(s.id)] as const)).then(Object.fromEntries);
+  return Promise.all(STATIONS.map(async (s) => [s.id, await buoySource.check(s.id)] as const)).then(Object.fromEntries);
 }
 
 export async function GET() {

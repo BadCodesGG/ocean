@@ -1,4 +1,4 @@
-import { numbers, parseAscii, parseDdsShapes, scalar, text } from "./opendap";
+import { numbers, parseAscii, parseDdsShapes, scalar, text, UpstreamError } from "./opendap";
 
 /**
  * CDIP (Coastal Data Information Program, Scripps) realtime buoy data, read from its public THREDDS
@@ -6,7 +6,8 @@ import { numbers, parseAscii, parseDdsShapes, scalar, text } from "./opendap";
  * buoy displacement since deployment (1.28 Hz on a DWR-G4, 2.56 Hz on a DWR4).
  */
 
-export const CDIP_BASE = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime";
+// CDIP_BASE_URL overrides it only to test the NDBC fallback locally, by pointing CDIP somewhere that fails.
+export const CDIP_BASE = process.env.CDIP_BASE_URL || "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime";
 
 /** A CDIP station id with its deployment suffix, e.g. `106p1`. */
 export const STATION_ID = /^\d{3}p\d$/;
@@ -55,6 +56,11 @@ export interface BuoySnapshot {
   spectrum: BuoySpectrum;
   /** The buoy's own sea-surface temperature, or null when it has none from near the spectrum's time. */
   sst: SeaTemperature | null;
+  /**
+   * cdip: the record is the buoy's measured motion. ndbc-synthesized: CDIP could not be read, so the
+   * spectrum and temperature are NOAA NDBC's copy and the record is made up from the spectrum.
+   */
+  source: "cdip" | "ndbc-synthesized";
 }
 
 export interface SeaTemperature {
@@ -195,9 +201,9 @@ export function spectrumQuery(count: number, bands: number): string {
 
 type Fetcher = (url: string) => Promise<string>;
 
-const defaultFetcher: Fetcher = async (url) => {
+export const defaultCdipFetcher: Fetcher = async (url) => {
   const res = await fetch(url, { signal: AbortSignal.timeout(20_000), cache: "no-store" });
-  if (!res.ok) throw new Error(`CDIP: ${res.status} for ${url.split("?")[0]}`);
+  if (!res.ok) throw new UpstreamError("CDIP", res.status, url);
   return res.text();
 };
 
@@ -211,7 +217,7 @@ export type Availability = "live" | "offline";
  * last few hours. Reads the spectra and the feed's shape only, not the motion itself, so it is cheap
  * enough to ask of every station at once.
  */
-export async function checkBuoy(station: string, get: Fetcher = defaultFetcher, now = Date.now() / 1000): Promise<Availability> {
+export async function checkBuoy(station: string, get: Fetcher = defaultCdipFetcher, now = Date.now() / 1000): Promise<Availability> {
   if (!STATION_ID.test(station)) return "offline";
   try {
     const xy = `${CDIP_BASE}/${station}_xy.nc`;
@@ -230,7 +236,7 @@ export async function checkBuoy(station: string, get: Fetcher = defaultFetcher, 
 }
 
 /** The latest spectrum and the latest 30 minutes of buoy motion for one station. */
-export async function fetchBuoy(station: string, get: Fetcher = defaultFetcher): Promise<BuoySnapshot> {
+export async function fetchBuoy(station: string, get: Fetcher = defaultCdipFetcher): Promise<BuoySnapshot> {
   if (!STATION_ID.test(station)) throw new Error(`CDIP: bad station id ${station}`);
   const xy = `${CDIP_BASE}/${station}_xy.nc`;
   const rt = `${CDIP_BASE}/${station}_rt.nc`;
@@ -252,5 +258,5 @@ export async function fetchBuoy(station: string, get: Fetcher = defaultFetcher):
   const { depth, latitude, longitude, ...record } = parseRecord(xyAscii, firstIndex);
   const { name, ...spectrum } = parseSpectrum(rtAscii);
   const sst = latestSst && Math.abs(latestSst.time - spectrum.time) < STALE_SECONDS ? latestSst : null;
-  return { station, name, latitude, longitude, depth, record, spectrum, sst };
+  return { station, name, latitude, longitude, depth, record, spectrum, sst, source: "cdip" };
 }
