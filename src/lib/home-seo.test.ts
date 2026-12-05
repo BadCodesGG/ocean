@@ -150,6 +150,8 @@ describe("every claim in the copy is backed by the code", () => {
   it("states the needs the engine enforces: WebGL 2, and sound that starts off", () => {
     expect(source("src/engine/app.ts")).toContain("it needs WebGL 2");
     expect(copy).toContain("WebGL 2");
+    expect(source("src/engine/app.ts")).toContain("cannot render to float textures");
+    expect(copy).toContain("render to floating-point textures");
     expect(source("src/components/ocean-view.tsx")).toContain("setSound(false)");
   });
 });

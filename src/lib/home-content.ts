@@ -102,10 +102,10 @@ export const FAQ: FaqItem[] = [
   },
   {
     question: "What do I need to run it?",
-    // app.ts UnsupportedError ("it needs WebGL 2"); quality.ts QUALITIES and auto; ocean-view.tsx
+    // app.ts UnsupportedError ("it needs WebGL 2", and float textures); quality.ts QUALITIES and auto; ocean-view.tsx
     // starts sound off (setSound(false)).
     answer:
-      "A browser with WebGL 2. Picture quality starts on Auto, which picks a preset for your device and draws fewer " +
+      "A browser with WebGL 2, on a graphics chip that can render to floating-point textures. Picture quality starts on Auto, which picks a preset for your device and draws fewer " +
       "pixels when frames run slow; Low, Medium, High and Max are there to choose yourself. Sound stays off until " +
       "you turn it on, because browsers only play audio after a tap or a click.",
   },

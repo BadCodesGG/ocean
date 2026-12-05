@@ -126,7 +126,7 @@ export class RigInput {
       (e) => {
         // Scrolled partly off screen (the home page scrolls down to its copy): the wheel scrolls the
         // page back rather than zooming a half-hidden scene.
-        if (element.getBoundingClientRect().top < 0) return;
+        if (this.scrolledAway()) return;
         e.preventDefault();
         this.zoom += e.deltaY * (e.deltaMode === 1 ? 30 : 1);
         this.touched = true;
@@ -146,8 +146,15 @@ export class RigInput {
 
   /** Where a key press landed: the page itself, a control over the scene, or anything else. */
   private focusOn(target: EventTarget | null): "page" | "scene" | "other" {
-    if (target === this.element || target === document.body || target === document.documentElement) return "page";
+    if (target === this.element) return "page";
+    // With the scene scrolled partly off screen, the reader is in the copy below it: keys scroll that.
+    if (target === document.body || target === document.documentElement) return this.scrolledAway() ? "other" : "page";
     return target instanceof Node && this.element.parentElement?.contains(target) ? "scene" : "other";
+  }
+
+  /** The scene is scrolled partly off the top of the screen (only the home page scrolls). */
+  private scrolledAway(): boolean {
+    return this.element.getBoundingClientRect().top < 0;
   }
 
   private spread(): number {
