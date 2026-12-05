@@ -86,6 +86,31 @@ describe("the buoy source", () => {
     expect(c.calls.length).toBeGreaterThan(first);
   });
 
+  it("does not bench CDIP for every station over one station's server error", async () => {
+    let now = NOW * 1000;
+    const c = cdip(() => new UpstreamError("CDIP", 500, "x"));
+    const source = createBuoySource({ cdip: c.get, ndbc: ndbc().get, now: () => now });
+    expect((await source.fetch("106p1")).source).toBe("ndbc-synthesized");
+    const first = c.calls.length;
+    now += 1000;
+    await source.fetch("106p1");
+    expect(c.calls.length).toBeGreaterThan(first);
+  });
+
+  it("prefers NOAA's newer spectrum over a stale CDIP record, as the picker does", async () => {
+    // The CDIP fixtures are from 2026: months older than NOW, so CDIP's record is stale here.
+    const xy = fixture("106p1_xy.ascii.txt");
+    const get = async (url: string) => {
+      if (url.endsWith("_xy.nc.dds")) return fixture("106p1_xy.dds.txt");
+      if (url.endsWith("_rt.nc.dds")) return fixture("106p1_rt.dds.txt");
+      if (url.includes("_xy.nc.ascii")) return xy;
+      if (url.includes("sstTime")) return fixture("106p1_sst.ascii.txt");
+      return fixture("106p1_rt.ascii.txt");
+    };
+    const source = createBuoySource({ cdip: get, ndbc: ndbc().get, now: () => NOW * 1000 });
+    expect((await source.fetch("106p1")).source).toBe("ndbc-synthesized");
+  });
+
   it("serves CDIP itself whenever CDIP answers", async () => {
     const xy = fixture("106p1_xy.ascii.txt");
     const rt = fixture("106p1_rt.ascii.txt");
@@ -98,7 +123,8 @@ describe("the buoy source", () => {
       return rt;
     };
     const n = ndbc();
-    const source = createBuoySource({ cdip: get, ndbc: n.get, now: () => NOW * 1000 });
+    // Fresh as far as the clock knows: an hour after the CDIP fixture's spectrum.
+    const source = createBuoySource({ cdip: get, ndbc: n.get, now: () => (1790785800 + 3600) * 1000 });
     const snap = await source.fetch("106p1");
     expect(snap.source).toBe("cdip");
     expect(n.calls).toHaveLength(0);

@@ -66,6 +66,9 @@ export function text(values: Map<string, number[] | string>, name: string): stri
   return v;
 }
 
+/** Reads one URL's body as text: the real fetch in the app, a fixture reader in tests. */
+export type Fetcher = (url: string) => Promise<string>;
+
 /** A data server answered with an HTTP error, kept apart from a network failure or a bad payload. */
 export class UpstreamError extends Error {
   constructor(

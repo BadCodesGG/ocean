@@ -1,5 +1,5 @@
 import { SPECTRA_BACK, type BuoySpectrum, type SeaTemperature } from "./cdip";
-import { numbers, parseAscii, parseDdsShapes, UpstreamError } from "./opendap";
+import { numbers, parseAscii, parseDdsShapes, UpstreamError, type Fetcher } from "./opendap";
 import type { NdbcStation } from "./stations";
 
 /**
@@ -19,8 +19,6 @@ export const NDBC_BASE = "https://dods.ndbc.noaa.gov/thredds/dodsC/data";
 
 /** NDBC's fill value for every variable read here. */
 const FILL = 999;
-
-type Fetcher = (url: string) => Promise<string>;
 
 export const defaultNdbcFetcher: Fetcher = async (url) => {
   const res = await fetch(url, { signal: AbortSignal.timeout(20_000), cache: "no-store" });

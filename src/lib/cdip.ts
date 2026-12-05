@@ -1,4 +1,4 @@
-import { numbers, parseAscii, parseDdsShapes, scalar, text, UpstreamError } from "./opendap";
+import { numbers, parseAscii, parseDdsShapes, scalar, text, UpstreamError, type Fetcher } from "./opendap";
 
 /**
  * CDIP (Coastal Data Information Program, Scripps) realtime buoy data, read from its public THREDDS
@@ -198,8 +198,6 @@ export function spectrumQuery(count: number, bands: number): string {
   for (const name of ["waveEnergyDensity", "waveA1Value", "waveB1Value", "waveA2Value", "waveB2Value"]) vars.push(`${name}${t}[0:1:${bands - 1}]`);
   return vars.join(",");
 }
-
-type Fetcher = (url: string) => Promise<string>;
 
 export const defaultCdipFetcher: Fetcher = async (url) => {
   const res = await fetch(url, { signal: AbortSignal.timeout(20_000), cache: "no-store" });

@@ -1,6 +1,6 @@
 import { checkBuoy, defaultCdipFetcher, fetchBuoy, STALE_SECONDS, type Availability, type BuoySnapshot } from "./cdip";
 import { defaultNdbcFetcher, fetchNdbc, fetchNdbcSpectrum } from "./ndbc";
-import { UpstreamError } from "./opendap";
+import { UpstreamError, type Fetcher } from "./opendap";
 import { stationById } from "./stations";
 import { seedFor, synthesizeRecord } from "./synthesize";
 
@@ -12,14 +12,15 @@ import { seedFor, synthesizeRecord } from "./synthesize";
  * minutes, then tried again, so the site goes back to CDIP by itself when CDIP lets it.
  */
 
-type Fetcher = (url: string) => Promise<string>;
-
 /** How long CDIP is left alone after refusing us or being unreachable. */
 export const CDIP_RETRY_MS = 5 * 60_000;
 
-/** A failure that says CDIP as a whole is out of reach, rather than one station's data being bad. */
+/**
+ * A failure that says CDIP as a whole is out of reach (refused or not answering), rather than one
+ * station's file or data being bad: only these bench CDIP for every station. A 5xx can be one file.
+ */
 function unreachable(error: unknown): boolean {
-  if (error instanceof UpstreamError) return error.status === 403 || error.status === 429 || error.status >= 500;
+  if (error instanceof UpstreamError) return error.status === 403 || error.status === 429;
   // fetch's network failure is a TypeError; its timeout an AbortError or TimeoutError.
   return error instanceof Error && ["TypeError", "AbortError", "TimeoutError"].includes(error.name);
 }
@@ -59,14 +60,19 @@ export function createBuoySource({ cdip, ndbc, now }: { cdip: Fetcher; ndbc: Fet
   return {
     /** The station's snapshot from CDIP, or from NDBC with synthesized motion when CDIP fails. */
     async fetch(station: string): Promise<BuoySnapshot> {
-      if (cdipUp()) {
-        try {
-          return await fetchBuoy(station, watched);
-        } catch (error) {
-          console.warn("buoy: CDIP failed, trying NDBC", station, error instanceof Error ? error.message : error);
-        }
+      if (!cdipUp()) return fromNdbc(station);
+      let measured: BuoySnapshot;
+      try {
+        measured = await fetchBuoy(station, watched);
+      } catch (error) {
+        console.warn("buoy: CDIP failed, trying NDBC", station, error instanceof Error ? error.message : error);
+        return fromNdbc(station);
       }
-      return fromNdbc(station);
+      if (now() / 1000 - measured.spectrum.time < STALE_SECONDS) return measured;
+      // CDIP has stopped updating: NOAA's copy may be newer, and the picker (check) counts it as live,
+      // so the scene must show it too. The real motion wins whenever NOAA has nothing newer.
+      const copy = await fromNdbc(station).catch(() => null);
+      return copy && copy.spectrum.time > measured.spectrum.time ? copy : measured;
     },
 
     /** Live when either source has a recent usable spectrum. */
