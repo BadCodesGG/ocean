@@ -10,6 +10,11 @@
  * loads, the console stays clean, the label is honest, the picker greys out the buoys that are down,
  * the light, weather and picture settings change the scene, survive a reload and reset to live, a
  * boat launches and runs, and the sound switches on. Prints a line per assertion and exits 1 if any failed.
+ *
+ * To smoke the NOAA fallback, point CDIP at an address that refuses: the buoy route then serves NDBC's
+ * spectrum with synthesized motion, and the label has to say so.
+ *
+ *   CDIP_BASE_URL=http://127.0.0.1:9/cdip npm run test:smoke
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -79,6 +84,8 @@ try {
   check("carries a 64-band spectrum", body.spectrum?.energy?.length === 64 && body.spectrum?.frequency?.length === 64);
   check("carries the sea temperature, or says it has none", body.sst === null || (typeof body.sst?.celsius === "number" && body.sst.celsius > -5 && body.sst.celsius < 40), JSON.stringify(body.sst));
   check("record is recent", Date.now() / 1000 - body.record.start < 6 * 3600, `${Math.round((Date.now() / 1000 - body.record.start) / 60)} min old`);
+  const fallback = Boolean(process.env.CDIP_BASE_URL);
+  check(`motion comes from ${fallback ? "the NDBC spectrum" : "CDIP"}`, body.source === (fallback ? "ndbc-synthesized" : "cdip"), body.source);
   check("weather is present or explicitly null", body.weather === null || typeof body.weather?.cloudCover === "number");
   // Only listed stations reach CDIP: a malformed id, and a well-formed one that is not listed, both 404.
   for (const bad of ["abc", "..%2F..%2Fetc", "106p1.nc", "999p9"]) {
@@ -151,6 +158,7 @@ try {
   const label = await page.locator("main").innerText();
   check("label names the buoy", label.includes("Waimea Bay buoy 106"), label.slice(0, 120));
   check("label says how far behind live it is", /behind live/.test(label));
+  check("label says when the motion is simulated, and only then", label.includes("Simulated motion") === (body.source === "ndbc-synthesized"));
   const live = await page.evaluate(() => window.__ocean.status());
   check("live light follows the scene clock", live.lightTime === live.sceneTime);
   check("scene runs behind real time by the record's age", live.lag > 20 * 60 && live.lag < 8 * 3600, `${Math.round(live.lag / 60)} min`);

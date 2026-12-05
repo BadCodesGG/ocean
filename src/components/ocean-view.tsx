@@ -347,11 +347,18 @@ export function OceanView({ station }: { station: Station }) {
             </div>
             <div className="text-white/75">
               {station.name} buoy {station.id.slice(0, 3)}
-              {s.sst && <> · sea {s.sst.celsius.toFixed(1)} °C</>} · waves as measured at {formatMinutes(liveMinutes)} {tz}, {formatLag(status.lag)} behind live
+              {s.sst && <> · sea {s.sst.celsius.toFixed(1)} °C</>} · waves {s.source === "ndbc-synthesized" ? "from the spectrum" : "as measured"} at {formatMinutes(liveMinutes)} {tz}, {formatLag(status.lag)} behind live
             </div>
+            {s.source === "ndbc-synthesized" && (
+              <div className="text-sky-200/80">Simulated motion: the buoy&apos;s raw feed is unavailable, so these waves are built from its NOAA spectrum (height, period, direction)</div>
+            )}
             {look.lightAt !== null && <div className="text-amber-200/80">Lit as {formatMinutes(look.lightAt)} {tz} (your setting)</div>}
             {look.weather !== null && <div className="text-amber-200/80">{WEATHER_NAMES[look.weather]} weather (your setting); the waves are still the buoy&apos;s</div>}
-            {status.waiting && <div className="text-white/70">Waiting for the buoy&apos;s next record; replaying the last half hour</div>}
+            {status.waiting && (
+              <div className="text-white/70">
+                {s.source === "ndbc-synthesized" ? "Waiting for NOAA's next hourly spectrum; repeating the last half hour" : "Waiting for the buoy's next record; replaying the last half hour"}
+              </div>
+            )}
           </div>
         )}
 
@@ -570,7 +577,16 @@ export function OceanView({ station }: { station: Station }) {
               </fieldset>
 
               <p className="mt-3 text-[11px] leading-4 text-white/50">
-                Waves: <a href="https://cdip.ucsd.edu/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white/80">CDIP</a> buoy {station.id}, rebuilt from its motion.{s?.sst ? " Sea temperature: the buoy's own sensor." : ""} Sun and moon: computed for the moment the waves were measured.
+                {s?.source === "ndbc-synthesized" ? (
+                  <>
+                    Waves: <a href={`https://www.ndbc.noaa.gov/station_page.php?station=${station.ndbc.id}`} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white/80">NOAA NDBC</a> buoy {station.ndbc.id} (CDIP {station.id}), its spectrum only: CDIP&apos;s motion feed is out of reach, so the motion is simulated from the spectrum with random phases.
+                  </>
+                ) : (
+                  <>
+                    Waves: <a href="https://cdip.ucsd.edu/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white/80">CDIP</a> buoy {station.id}, rebuilt from its motion.
+                  </>
+                )}
+                {s?.sst ? " Sea temperature: the buoy's own sensor." : ""} Sun and moon: computed for the moment the waves were measured.
                 {weather ? (
                   <>
                     {" "}Clouds, rain, visibility and wind: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white/80">Open-Meteo</a> model (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white/80">CC BY 4.0</a>), wind from the {compass(weather.windDirection)}.

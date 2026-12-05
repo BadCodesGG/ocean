@@ -1,0 +1,33 @@
+Dataset {
+    Grid {
+     ARRAY:
+        Float32 sea_surface_temperature[time = 6][latitude = 1][longitude = 1];
+     MAPS:
+        Int32 time[time = 6];
+        Float32 latitude[latitude = 1];
+        Float32 longitude[longitude = 1];
+    } sea_surface_temperature;
+    Int32 time[time = 6];
+} data/stdmet/51201/51201h9999.nc;
+---------------------------------------------
+sea_surface_temperature.sea_surface_temperature[6][1][1]
+[0][0], 25.2
+[1][0], 25.2
+[2][0], 25.2
+[3][0], 25.2
+[4][0], 25.2
+[5][0], 25.2
+
+sea_surface_temperature.time[6]
+1796484360, 1796486160, 1796487960, 1796489760, 1796491560, 1796493360
+
+sea_surface_temperature.latitude[1]
+21.671
+
+sea_surface_temperature.longitude[1]
+-158.118
+
+
+time[6]
+1796484360, 1796486160, 1796487960, 1796489760, 1796491560, 1796493360
+
