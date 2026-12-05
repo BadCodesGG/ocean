@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STATION, slug, STATIONS, stationById, stationBySlug, stationPath, stationRedirects } from "./stations";
 
+describe("NOAA counterparts", () => {
+  it("gives every station its NDBC buoy and water depth, for when CDIP cannot be read", () => {
+    for (const s of STATIONS) {
+      expect(s.ndbc.id, s.id).toMatch(/^\d{5}$/);
+      expect(s.ndbc.depth, s.id).toBeGreaterThan(0);
+    }
+    expect(new Set(STATIONS.map((s) => s.ndbc.id)).size).toBe(STATIONS.length);
+    expect(stationById("106p1")?.ndbc).toEqual({ id: "51201", depth: 200 });
+    expect(stationById("238p1")?.ndbc.spectra).toBe("wb");
+  });
+});
+
 describe("station addresses", () => {
   it("names each page after its station, readably", () => {
     expect(slug(stationById("100p1")!)).toBe("torrey-pines-outer");

@@ -1,5 +1,5 @@
 /**
- * Just enough of OPeNDAP's text encodings to read CDIP's THREDDS server: the `.dds` structure
+ * Just enough of OPeNDAP's text encodings to read CDIP's and NDBC's THREDDS servers: the `.dds` structure
  * (for array lengths) and the `.ascii` values response.
  */
 
@@ -16,7 +16,8 @@ export function parseDdsShapes(dds: string): Map<string, number[]> {
 
 /**
  * Values from a `.ascii` response. Scalars come back as `name, value`; arrays as a `name[dims]` header
- * followed by comma-separated rows, where rows of a multi-dimensional array are prefixed `[i], `.
+ * followed by comma-separated rows, where rows of a multi-dimensional array are prefixed `[i], ` (CDIP)
+ * or `[i][j][k], ` (NDBC's four-dimensional grids, one value a row).
  * Grid arrays are named `grid.array`; the key is the array's own name. Quoted strings stay strings.
  */
 export function parseAscii(text: string): Map<string, number[] | string> {
@@ -31,7 +32,7 @@ export function parseAscii(text: string): Map<string, number[] | string> {
     if (header) {
       const values: number[] = [];
       while (i + 1 < lines.length && lines[i + 1].trim()) {
-        const row = lines[++i].trim().replace(/^(\[\d+\],\s*)+/, "");
+        const row = lines[++i].trim().replace(/^((\[\d+\])+,\s*)+/, "");
         for (const v of row.split(",")) values.push(Number(v));
       }
       const parts = header[1].split(".");
@@ -63,4 +64,16 @@ export function text(values: Map<string, number[] | string>, name: string): stri
   const v = values.get(name);
   if (typeof v !== "string") throw new Error(`OPeNDAP: missing string variable ${name}`);
   return v;
+}
+
+/** A data server answered with an HTTP error, kept apart from a network failure or a bad payload. */
+export class UpstreamError extends Error {
+  constructor(
+    source: string,
+    readonly status: number,
+    url: string,
+  ) {
+    super(`${source}: ${status} for ${url.split("?")[0]}`);
+    this.name = "UpstreamError";
+  }
 }

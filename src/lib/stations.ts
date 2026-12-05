@@ -19,6 +19,23 @@ export interface Station {
   facing?: number;
   /** What is in the water, which sets its colour: see SEA in the water shader. */
   sea: Sea;
+  /** The same buoy as NOAA's NDBC carries it: the fallback when CDIP cannot be read. */
+  ndbc: NdbcStation;
+}
+
+/**
+ * A CDIP buoy's NDBC twin. Each id is the one whose THREDDS files name the CDIP station in their
+ * `comment` attribute, e.g. "Waimea Bay, HI (106)". NDBC's files carry no water depth, so it is
+ * kept here, from NDBC's station page.
+ */
+export interface NdbcStation {
+  id: string;
+  /** Metres. */
+  depth: number;
+  /** The spectra file's suffix when it is not `w`: Barbers Point's DWR4 is published as `51212wb9999.nc`. */
+  spectra?: "wb";
+  /** False where NDBC publishes no standard meteorological file, so no sea temperature. */
+  sst?: false;
 }
 
 /**
@@ -30,24 +47,24 @@ export type Sea = "clear" | "coastal" | "green";
 
 export const STATIONS: readonly Station[] = [
   // Faces SW along the North Shore to the Waiʻanae range; the evening sun comes in from the right.
-  { id: "106p1", name: "Waimea Bay", region: "Oʻahu", timeZone: "Pacific/Honolulu", facing: 225, sea: "clear" },
-  { id: "238p1", name: "Barbers Point", region: "Oʻahu", timeZone: "Pacific/Honolulu", facing: 355, sea: "clear" },
-  { id: "098p1", name: "Mokapu Point", region: "Oʻahu", timeZone: "Pacific/Honolulu", facing: 270, sea: "clear" },
-  { id: "202p1", name: "Hanalei", region: "Kauaʻi", timeZone: "Pacific/Honolulu", facing: 225, sea: "clear" },
-  { id: "187p1", name: "Pauwela", region: "Maui", timeZone: "Pacific/Honolulu", facing: 192, sea: "clear" },
-  { id: "188p1", name: "Hilo", region: "Hawaiʻi Island", timeZone: "Pacific/Honolulu", facing: 296, sea: "clear" },
+  { id: "106p1", name: "Waimea Bay", region: "Oʻahu", timeZone: "Pacific/Honolulu", facing: 225, sea: "clear", ndbc: { id: "51201", depth: 200 } },
+  { id: "238p1", name: "Barbers Point", region: "Oʻahu", timeZone: "Pacific/Honolulu", facing: 355, sea: "clear", ndbc: { id: "51212", depth: 280, spectra: "wb" } },
+  { id: "098p1", name: "Mokapu Point", region: "Oʻahu", timeZone: "Pacific/Honolulu", facing: 270, sea: "clear", ndbc: { id: "51202", depth: 81 } },
+  { id: "202p1", name: "Hanalei", region: "Kauaʻi", timeZone: "Pacific/Honolulu", facing: 225, sea: "clear", ndbc: { id: "51208", depth: 200, sst: false } },
+  { id: "187p1", name: "Pauwela", region: "Maui", timeZone: "Pacific/Honolulu", facing: 192, sea: "clear", ndbc: { id: "51205", depth: 200 } },
+  { id: "188p1", name: "Hilo", region: "Hawaiʻi Island", timeZone: "Pacific/Honolulu", facing: 296, sea: "clear", ndbc: { id: "51206", depth: 345 } },
   // No facing where no land shows from the water (the coast too far, too low, or a sliver lost in
   // the haze): Point Reyes, San Nicolas Island, Torrey Pines, Umpqua, Grays Harbor, Oregon Inlet
   // and Fernandina Beach face the swell.
-  { id: "029p1", name: "Point Reyes", region: "California", timeZone: "America/Los_Angeles", sea: "green" },
-  { id: "071p1", name: "Harvest", region: "California", timeZone: "America/Los_Angeles", facing: 40, sea: "green" },
-  { id: "067p1", name: "San Nicolas Island", region: "California", timeZone: "America/Los_Angeles", sea: "coastal" },
-  { id: "028p1", name: "Santa Monica Bay", region: "California", timeZone: "America/Los_Angeles", facing: 335, sea: "coastal" },
-  { id: "100p1", name: "Torrey Pines Outer", region: "California", timeZone: "America/Los_Angeles", sea: "coastal" },
-  { id: "139p1", name: "Umpqua Offshore", region: "Oregon", timeZone: "America/Los_Angeles", sea: "green" },
-  { id: "036p1", name: "Grays Harbor", region: "Washington", timeZone: "America/Los_Angeles", sea: "green" },
-  { id: "192p1", name: "Oregon Inlet", region: "North Carolina", timeZone: "America/New_York", sea: "coastal" },
-  { id: "132p1", name: "Fernandina Beach", region: "Florida", timeZone: "America/New_York", sea: "coastal" },
+  { id: "029p1", name: "Point Reyes", region: "California", timeZone: "America/Los_Angeles", sea: "green", ndbc: { id: "46214", depth: 600 } },
+  { id: "071p1", name: "Harvest", region: "California", timeZone: "America/Los_Angeles", facing: 40, sea: "green", ndbc: { id: "46218", depth: 550 } },
+  { id: "067p1", name: "San Nicolas Island", region: "California", timeZone: "America/Los_Angeles", sea: "coastal", ndbc: { id: "46219", depth: 315 } },
+  { id: "028p1", name: "Santa Monica Bay", region: "California", timeZone: "America/Los_Angeles", facing: 335, sea: "coastal", ndbc: { id: "46221", depth: 387 } },
+  { id: "100p1", name: "Torrey Pines Outer", region: "California", timeZone: "America/Los_Angeles", sea: "coastal", ndbc: { id: "46225", depth: 572 } },
+  { id: "139p1", name: "Umpqua Offshore", region: "Oregon", timeZone: "America/Los_Angeles", sea: "green", ndbc: { id: "46229", depth: 180 } },
+  { id: "036p1", name: "Grays Harbor", region: "Washington", timeZone: "America/Los_Angeles", sea: "green", ndbc: { id: "46211", depth: 39 } },
+  { id: "192p1", name: "Oregon Inlet", region: "North Carolina", timeZone: "America/New_York", sea: "coastal", ndbc: { id: "44095", depth: 18.3 } },
+  { id: "132p1", name: "Fernandina Beach", region: "Florida", timeZone: "America/New_York", sea: "coastal", ndbc: { id: "41112", depth: 15.2 } },
 ];
 
 export const DEFAULT_STATION = STATIONS[0];
