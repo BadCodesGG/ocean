@@ -1,7 +1,7 @@
 import { BUOY_FLEET, SITE_NAME, SITE_TAGLINE } from "./site";
 import { DEFAULT_STATION, type Station } from "./stations";
 
-/** The visually hidden heading and intro a page serves for crawlers and screen readers. */
+/** A page's heading and intro: visible above the home page's copy, visually hidden on a station page. */
 export interface HeadingCopy {
   /** Rendered as the page's one `<h1>`. */
   title: string;

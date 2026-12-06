@@ -24,6 +24,14 @@ const nextConfig: NextConfig = {
   async redirects() {
     return stationRedirects();
   },
+  // An array is Next's afterFiles list: checked after the app's own routes, so /llms.txt,
+  // /llms-full.txt and /robots.txt still win, and before the [station] pages.
+  async rewrites() {
+    return [
+      // The IndexNow key file: an IndexNow key is 8 to 128 letters, digits or dashes.
+      { source: "/:key([A-Za-z0-9-]{8,128}).txt", destination: "/indexnow/:key" },
+    ];
+  },
 };
 
 export default nextConfig;

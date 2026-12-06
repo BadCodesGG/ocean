@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { jsonLdHtml, SITE_JSON_LD } from "@/lib/json-ld";
+import { SITE_JSON_LD } from "@/lib/json-ld";
+import { JsonLd } from "@/lib/seo-kit";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="h-full">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(SITE_JSON_LD) }} />
+        <JsonLd data={SITE_JSON_LD} />
         {children}
       </body>
     </html>

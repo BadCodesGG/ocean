@@ -1,21 +1,23 @@
-import { BUOY_FLEET, SITE_NAME, SITE_URL } from "./site";
+import { faqPage, graph, siteNode, webApplication } from "./seo-kit";
+import { FAQ } from "./home-content";
+import { BUOY_FLEET, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./site";
 
-/** Who made the site, as the README's credit and NOTICE name it: the BadCodes brand. */
-const AUTHOR = { "@type": "Organization", name: "BadCodes", url: "https://badcodes.dev" } as const;
+/**
+ * The site as schema.org structured data, written once into the root layout: the ocean.badcodes.dev
+ * WebSite (part of badcodes.dev, authored by its Person; both ids are defined on badcodes.dev) and
+ * the app in it.
+ */
+export const SITE_JSON_LD = graph(
+  siteNode({ url: SITE_URL, name: SITE_NAME, description: SITE_DESCRIPTION }),
+  webApplication({
+    url: SITE_URL,
+    name: SITE_NAME,
+    description: `The sea at a real wave buoy, rebuilt live in 3D in your browser from ${BUOY_FLEET}.`,
+    applicationCategory: "EntertainmentApplication",
+    operatingSystem: "Any (web browser)",
+    image: `${SITE_URL}/og.jpg`,
+  }),
+);
 
-/** The site as schema.org structured data, written once into the root layout. */
-export const SITE_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: SITE_NAME,
-  url: SITE_URL,
-  description: `The sea at a real wave buoy, rebuilt live in 3D in your browser from ${BUOY_FLEET}.`,
-  author: AUTHOR,
-  applicationCategory: "EntertainmentApplication",
-  operatingSystem: "Any (web browser)",
-} as const;
-
-/** JSON for an inline script: `<` is escaped so no value can close the script tag. */
-export function jsonLdHtml(data: Record<string, unknown>): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
-}
+/** The home page's own addition: the FAQ it shows. */
+export const HOME_JSON_LD = graph(faqPage(FAQ));

@@ -8,12 +8,17 @@ import { metadata as homeMetadata } from "@/app/page";
 import { generateMetadata as stationMetadata, generateStaticParams } from "@/app/[station]/page";
 import { canonicalUrl } from "./site";
 
+const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "CCBot"];
+
 describe("robots.txt", () => {
-  it("blocks nothing, so a rendering crawler can fetch the API routes the pages draw from", () => {
+  it("edge 4: names all 11 AI crawlers only to allow them, and every group closes only the IndexNow folder", () => {
     const rules = [robots().rules].flat();
-    expect(rules).toHaveLength(1);
-    expect(rules[0].userAgent).toBe("*");
-    expect(rules[0].disallow ?? []).toEqual([]);
+    expect(rules.map((r) => r.userAgent)).toEqual(["*", ...AI_BOTS]);
+    for (const rule of rules) {
+      expect(rule.allow).toBe("/");
+      // The API routes stay open, so a rendering crawler can fetch what the pages draw from.
+      expect([rule.disallow ?? []].flat()).toEqual(["/indexnow/"]);
+    }
   });
 
   it("points at the sitemap on the custom domain", () => {

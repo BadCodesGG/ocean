@@ -62,6 +62,20 @@ export function keepAbove(position: THREE.Vector3, surface: SurfaceProbe, cleara
   return position;
 }
 
+/** Keys the scene flies and steers with that a browser would also scroll the page with. */
+const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+
+/**
+ * Whether a key press must not scroll the page: the home page scrolls down to its copy, and a flight
+ * key must move the camera, not the page. `page`: nothing in particular has focus (the body, or the
+ * canvas after a click); `scene`: a control over the scene has focus, where Space presses it;
+ * `other`: anything else, such as a link in the copy, which keeps every key.
+ */
+export function holdsPageScroll(code: string, target: "page" | "scene" | "other"): boolean {
+  if (target === "other") return false;
+  return ARROWS.includes(code) || (target === "page" && code === "Space");
+}
+
 /** Pointer, wheel, pinch and keyboard, accumulated between frames. */
 export class RigInput {
   dx = 0;
@@ -110,6 +124,9 @@ export class RigInput {
       element,
       "wheel",
       (e) => {
+        // Scrolled partly off screen (the home page scrolls down to its copy): the wheel scrolls the
+        // page back rather than zooming a half-hidden scene.
+        if (this.scrolledAway()) return;
         e.preventDefault();
         this.zoom += e.deltaY * (e.deltaMode === 1 ? 30 : 1);
         this.touched = true;
@@ -119,11 +136,25 @@ export class RigInput {
     const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
     on(window, "keydown", (e) => {
       if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (holdsPageScroll(e.code, this.focusOn(e.target))) e.preventDefault();
       this.keys.add(e.code);
       this.touched = true;
     });
     on(window, "keyup", (e) => this.keys.delete(e.code));
     on(window, "blur", () => this.keys.clear());
+  }
+
+  /** Where a key press landed: the page itself, a control over the scene, or anything else. */
+  private focusOn(target: EventTarget | null): "page" | "scene" | "other" {
+    if (target === this.element) return "page";
+    // With the scene scrolled partly off screen, the reader is in the copy below it: keys scroll that.
+    if (target === document.body || target === document.documentElement) return this.scrolledAway() ? "other" : "page";
+    return target instanceof Node && this.element.parentElement?.contains(target) ? "scene" : "other";
+  }
+
+  /** The scene is scrolled partly off the top of the screen (only the home page scrolls). */
+  private scrolledAway(): boolean {
+    return this.element.getBoundingClientRect().top < 0;
   }
 
   private spread(): number {
