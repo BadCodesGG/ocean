@@ -92,7 +92,7 @@ npm run test:smoke     # end-to-end on the production build
 
 `node scripts/shoot.mjs [url] [out.png]` takes a GPU screenshot of a running instance and prints console warnings (see the script header for `--wait`, `--eval` and `--size`).
 
-The site URL is fixed in `src/lib/site.ts`. If you deploy your own copy, change it there, along with the `frame-ancestors` policy in `next.config.ts`, which only lets `badcodes.dev` embed the site.
+The site URL is fixed in `src/lib/site.ts`. If you deploy your own copy, change it there, along with the `frame-ancestors` policy in `next.config.ts`, which only lets `badcodes.dev` and its subdomains embed the site.
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the build on every push to `main`, not on pull requests; `test:smoke` needs a GPU browser and the live services, so it stays local.
 
